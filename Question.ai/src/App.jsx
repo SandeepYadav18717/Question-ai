@@ -2,7 +2,9 @@
 import { useState } from "react";
 import "./App.css";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const API =
+    import.meta.env.VITE_API_URL ||
+    "https://question-ai-7c08.onrender.com";
 // Read backend response
 
 async function readResponse(response) {
