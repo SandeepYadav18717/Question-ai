@@ -1,0 +1,12 @@
+.history/
+.env*
+node_modules/
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+dist/
+build/
+.vscode/
+.idea/
