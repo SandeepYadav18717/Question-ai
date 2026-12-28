@@ -20,7 +20,7 @@ import time
 
 env_path = Path(__file__).resolve().parent / ".env"
 
-load_dotenv(env_path, override=True)
+load_dotenv(env_path, override=False)
 
 API_KEY = os.getenv("GROQ_API_KEY")
 
@@ -46,20 +46,24 @@ app = FastAPI(
 )
 
 # ==========================================
-# CONNECT FRONTEND
+# CORS CONFIGURATION - FIXED
 # ==========================================
+
+origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://question-aii.netlify.app",
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-        "https://question-aii.netlify.app",
-
-    ],
+    allow_origins=origins,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"]
 )
+
+print("Allowed CORS Origins:", origins)
 
 # ==========================================
 # GROQ CLIENT
@@ -71,7 +75,7 @@ def get_client():
 
         raise HTTPException(
             status_code=500,
-            detail="GROQ_API_KEY missing in .env file"
+            detail="GROQ_API_KEY missing in environment variables"
         )
 
     return Groq(
@@ -95,7 +99,8 @@ def home():
         "env_file_found": env_path.is_file(),
         "batch_generation": True,
         "max_batch_questions": MAX_BATCH_QUESTIONS,
-        "target_seconds": 20
+        "target_seconds": 20,
+        "allowed_origins": origins
     }
 
 # ==========================================
@@ -204,27 +209,21 @@ def ask_groq(prompt, max_tokens=3000, timeout=17.0):
         print("Groq API Status:", e.status_code)
 
         if e.status_code == 401:
-
             detail = "Invalid Groq API key"
 
         elif e.status_code == 403:
-
             detail = "Groq API permission denied"
 
         elif e.status_code == 404:
-
             detail = "Selected model unavailable"
 
         elif e.status_code == 429:
-
             detail = "Groq API rate limit exceeded"
 
         elif e.status_code == 400:
-
             detail = "Invalid model settings or input size"
 
         else:
-
             detail = "Groq API request failed"
 
         raise HTTPException(
@@ -337,7 +336,6 @@ def clean_questions(questions):
     for item in questions:
 
         if not isinstance(item, dict):
-
             continue
 
         question = item.get("question", "")
@@ -349,7 +347,6 @@ def clean_questions(questions):
             valid_questions.append(item)
 
     if not valid_questions:
-
         return []
 
     df = pd.DataFrame(valid_questions)
@@ -430,7 +427,7 @@ async def upload_pdf(file: UploadFile = File(...)):
 
         extracted_text = "\n".join(df["text"])
 
-        # Prevent excessively large API requests
+        # Prevent excessively large requests
 
         if len(extracted_text) > 30000:
 
@@ -552,11 +549,9 @@ def generate_questions(data: dict):
                 )
 
             if difficulty == "Same":
-
                 difficulty = "Medium"
 
             if question_type == "Same":
-
                 question_type = "MCQ"
 
             sources.append({
@@ -586,17 +581,14 @@ def generate_questions(data: dict):
             for item in questions:
 
                 if not isinstance(item, dict):
-
                     continue
 
                 question = item.get("question", "")
 
                 if not isinstance(question, str):
-
                     continue
 
                 if not question.strip():
-
                     continue
 
                 source_id = len(sources) + 1
@@ -710,7 +702,7 @@ def generate_questions(data: dict):
         """
 
         # ==================================
-        # ONLY ONE GROQ API CALL
+        # SINGLE GROQ API CALL
         # ==================================
 
         print("Requested Questions:", total_requested)
@@ -745,27 +737,22 @@ def generate_questions(data: dict):
         for item in generated_questions:
 
             if not isinstance(item, dict):
-
                 continue
 
             question = item.get("question", "")
 
             if not isinstance(question, str):
-
                 continue
 
             if not question.strip():
-
                 continue
 
             source_id = str(item.get("source_id", ""))
 
             if source_id not in source_map:
-
                 continue
 
             if source_counts[source_id] >= count:
-
                 continue
 
             source = source_map[source_id]
@@ -779,7 +766,6 @@ def generate_questions(data: dict):
             options = item.get("options", [])
 
             if not isinstance(options, list):
-
                 options = []
 
             item["options"] = [
